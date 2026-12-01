@@ -669,31 +669,197 @@ body { user-select: none; }
   z-index: 25;
   display: grid;
   place-items: center;
-  background: rgba(4, 7, 15, .92);
+  background: rgba(4, 7, 15, .93);
   backdrop-filter: blur(14px);
   opacity: 0;
   pointer-events: none;
   transition: opacity .6s ease;
+  overflow: hidden;
 }
 .final.is-on { opacity: 1; }
-.final__inner { text-align: center; animation: rise .8s cubic-bezier(.2, .9, .3, 1) both; }
+
+/* halo con el color del equipo que gana */
+.final::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(58% 62% at 50% 46%, color-mix(in srgb, var(--final-color, #fff) 20%, transparent), transparent 70%);
+  opacity: 0;
+  transition: opacity .9s ease .3s;
+}
+.final.is-on::before { opacity: 1; }
+
+.final__inner {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(.4rem, 1.4vh, 1rem);
+  padding: 0 1.5rem;
+}
+.final.is-on .final__inner { animation: rise .8s cubic-bezier(.2, .9, .3, 1) both; }
+
 .final__label {
   font-size: clamp(.7rem, 1.4vw, 1.1rem);
   letter-spacing: .5em;
   color: var(--muted);
-  margin-bottom: 1rem;
 }
-.final__score {
+
+.final__event {
   font-family: var(--font-num);
-  font-weight: 700;
-  font-size: clamp(5rem, 20vw, 18rem);
-  line-height: .9;
+  font-size: clamp(.9rem, 2vw, 1.7rem);
+  letter-spacing: .22em;
+  text-transform: uppercase;
+  color: #cfe0ff;
+  opacity: .8;
+}
+
+/* ---------- los dos equipos ---------- */
+
+.final__teams {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: .25em;
+  gap: clamp(.6rem, 3vw, 3.5rem);
+  margin-top: clamp(.3rem, 1.5vh, 1.2rem);
 }
-.final__score i { font-style: normal; color: var(--muted); font-size: .5em; }
+
+.final__team {
+  --tc: var(--home);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(.25rem, 1vh, .8rem);
+  min-width: 0;
+  transition: filter .6s ease, transform .6s ease;
+}
+.final__team--away { --tc: var(--away); }
+
+.final__avatar {
+  position: relative;
+  width: clamp(74px, 12vmin, 168px);
+  height: clamp(74px, 12vmin, 168px);
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: var(--tc);
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, .10), 0 18px 46px -20px rgba(0, 0, 0, .95);
+  transition: width .5s cubic-bezier(.2, .9, .3, 1), height .5s cubic-bezier(.2, .9, .3, 1), box-shadow .5s;
+}
+.final__avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.final__initials {
+  font-family: var(--font-num);
+  font-weight: 700;
+  font-size: clamp(1.4rem, 3vmin, 3rem);
+  color: #fff;
+}
+
+.final__name {
+  font-family: var(--font-num);
+  font-weight: 600;
+  font-size: clamp(1rem, 2.4vmin, 2.4rem);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  text-align: center;
+  max-width: 12em;
+  overflow-wrap: anywhere;
+  color: #fff;
+  text-shadow: 0 6px 30px rgba(0, 0, 0, .6);
+}
+
+.final__points {
+  font-family: var(--font-num);
+  font-weight: 700;
+  font-size: clamp(4rem, 13vmin, 13rem);
+  line-height: .82;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+  text-shadow: 0 10px 60px rgba(0, 0, 0, .7);
+}
+
+.final__dash {
+  font-family: var(--font-num);
+  font-size: clamp(2.4rem, 6vmin, 6rem);
+  color: var(--muted);
+  opacity: .55;
+  transform: translateY(.08em);
+}
+
+/* cartel de campeon / empate */
+.final__badge {
+  font-size: clamp(.58rem, 1vmin, .8rem);
+  font-weight: 700;
+  letter-spacing: .34em;
+  text-transform: uppercase;
+  color: #10121a;
+  background: var(--tc);
+  padding: .35rem .9rem;
+  border-radius: 99px;
+  box-shadow: 0 0 34px -4px var(--tc);
+  white-space: nowrap;
+}
+.final__badge[hidden] { display: none; }
+
+/* el ganador destaca, el otro se apaga */
+.final__team.is-winner .final__avatar {
+  width: clamp(94px, 15vmin, 208px);
+  height: clamp(94px, 15vmin, 208px);
+  box-shadow:
+    0 0 0 5px rgba(255, 255, 255, .16),
+    0 0 70px 10px color-mix(in srgb, var(--tc) 60%, transparent);
+}
+.final__team.is-winner .final__points { color: var(--tc); text-shadow: 0 0 60px color-mix(in srgb, var(--tc) 60%, transparent); }
+.final__team.is-loser { filter: saturate(.5) brightness(.72); transform: scale(.92); }
+
+.final.is-on .final__team.is-winner .final__avatar { animation: finalBot .95s cubic-bezier(.3, 1.4, .4, 1) .3s both; }
+.final.is-on .final__team.is-winner .final__points { animation: finalPoints .9s cubic-bezier(.3, 1.5, .4, 1) .45s both; }
+
+@keyframes finalBot {
+  0%   { transform: translateY(0) scale(1); }
+  20%  { transform: translateY(5%) scale(1.14, .86); }
+  45%  { transform: translateY(-26%) scale(.92, 1.1) rotate(-7deg); }
+  70%  { transform: translateY(-12%) scale(1.05, .95) rotate(6deg); }
+  100% { transform: translateY(0) scale(1) rotate(0); }
+}
+
+@keyframes finalPoints {
+  0%   { transform: scale(.6); opacity: 0; }
+  60%  { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* confeti de la victoria */
+.final__fx {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
+.final__fx i {
+  position: absolute;
+  top: -8%;
+  left: var(--x, 50%);
+  width: 12px;
+  height: 16px;
+  border-radius: 2px;
+  background: hsl(var(--h, 45) 90% 62%);
+  box-shadow: 0 0 12px hsl(var(--h, 45) 90% 62% / .6);
+  opacity: 0;
+}
+.final.is-on .final__fx i {
+  animation: finalConfetti var(--t, 4s) linear var(--d, 0s) infinite;
+}
+
+@keyframes finalConfetti {
+  0%   { transform: translateY(-8vh) rotate(0deg); opacity: 0; }
+  10%  { opacity: 1; }
+  100% { transform: translateY(118vh) rotate(var(--r, 360deg)); opacity: 0; }
+}
 
 @keyframes rise {
   from { opacity: 0; transform: translateY(40px); }

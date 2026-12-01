@@ -128,8 +128,34 @@
 <div class="final" id="final" aria-hidden="true">
   <div class="final__inner">
     <div class="final__label">FIN DEL PARTIDO</div>
-    <div class="final__score"><span id="finalHome">0</span><i>-</i><span id="finalAway">0</span></div>
+    <div class="final__event" id="finalEvent">ARTZIKIGOL</div>
+
+    <div class="final__teams">
+      <div class="final__team final__team--home" id="finalTeamHome">
+        <div class="final__avatar">
+          <span class="final__initials" id="finalInitialsHome">L</span>
+          <img id="finalImgHome" alt="" hidden>
+        </div>
+        <div class="final__name" id="finalNameHome">LOCAL</div>
+        <div class="final__points" id="finalHome">0</div>
+        <div class="final__badge" id="finalBadgeHome">CAMPEON</div>
+      </div>
+
+      <div class="final__dash">-</div>
+
+      <div class="final__team final__team--away" id="finalTeamAway">
+        <div class="final__avatar">
+          <span class="final__initials" id="finalInitialsAway">V</span>
+          <img id="finalImgAway" alt="" hidden>
+        </div>
+        <div class="final__name" id="finalNameAway">VISITANTE</div>
+        <div class="final__points" id="finalAway">0</div>
+        <div class="final__badge" id="finalBadgeAway">CAMPEON</div>
+      </div>
+    </div>
   </div>
+
+  <div class="final__fx" id="finalFx" aria-hidden="true"></div>
 </div>
 
 <script src="/assets/js/scoreboard.js"></script>

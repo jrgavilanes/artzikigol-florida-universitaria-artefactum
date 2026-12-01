@@ -44,6 +44,18 @@
     final: $('final'),
     finalHome: $('finalHome'),
     finalAway: $('finalAway'),
+    finalEvent: $('finalEvent'),
+    finalTeamHome: $('finalTeamHome'),
+    finalTeamAway: $('finalTeamAway'),
+    finalNameHome: $('finalNameHome'),
+    finalNameAway: $('finalNameAway'),
+    finalImgHome: $('finalImgHome'),
+    finalImgAway: $('finalImgAway'),
+    finalInitialsHome: $('finalInitialsHome'),
+    finalInitialsAway: $('finalInitialsAway'),
+    finalBadgeHome: $('finalBadgeHome'),
+    finalBadgeAway: $('finalBadgeAway'),
+    finalFx: $('finalFx'),
     controlUrl: $('controlUrl'),
     lastPlay: $('lastPlay'),
     fullscreen: $('fullscreen')
@@ -155,6 +167,49 @@
     el.teamAway.classList.remove('is-happy', 'is-sad');
   }
 
+  /* ---------------- fin de partido ---------------- */
+
+  const FINAL_CONFETTI = 46;
+  const FINAL_HUES = [0, 32, 55, 140, 190, 265, 330];
+
+  let finalShown = false;
+
+  // Reparte el confeti de la victoria por toda la pantalla
+  function buildFinalConfetti() {
+    const node = el.finalFx;
+    node.innerHTML = '';
+    for (let i = 0; i < FINAL_CONFETTI; i++) {
+      const p = document.createElement('i');
+      p.style.setProperty('--x', (Math.random() * 100).toFixed(1) + '%');
+      p.style.setProperty('--r', Math.round(Math.random() * 1080 - 540) + 'deg');
+      p.style.setProperty('--h', FINAL_HUES[i % FINAL_HUES.length] + 'deg');
+      p.style.setProperty('--t', (3.2 + Math.random() * 3).toFixed(2) + 's');
+      p.style.setProperty('--d', (Math.random() * 3).toFixed(2) + 's');
+      node.appendChild(p);
+    }
+  }
+
+  // Marca quien gano: el ganador destaca, el otro se apaga
+  function showFinal(home, away) {
+    const draw = home.score === away.score;
+    const homeWin = home.score > away.score;
+    const awayWin = away.score > home.score;
+
+    el.finalTeamHome.classList.toggle('is-winner', homeWin || draw);
+    el.finalTeamAway.classList.toggle('is-winner', awayWin || draw);
+    el.finalTeamHome.classList.toggle('is-loser', !homeWin && !draw);
+    el.finalTeamAway.classList.toggle('is-loser', !awayWin && !draw);
+
+    el.finalBadgeHome.textContent = draw ? 'EMPATE' : 'CAMPEON';
+    el.finalBadgeAway.textContent = draw ? 'EMPATE' : 'CAMPEON';
+    el.finalBadgeHome.hidden = !(draw || homeWin);
+    el.finalBadgeAway.hidden = !(draw || awayWin);
+
+    el.final.style.setProperty('--final-color', homeWin ? home.color : awayWin ? away.color : '#ffffff');
+
+    buildFinalConfetti();
+  }
+
   /* ---------------- utilidades ---------------- */
 
   function fmtClock(seconds) {
@@ -230,9 +285,23 @@
     });
 
     // fin de partido
-    el.final.classList.toggle('is-on', m.phase === 'finished');
+    const finished = m.phase === 'finished';
+    el.final.classList.toggle('is-on', finished);
     el.finalHome.textContent = home.score;
     el.finalAway.textContent = away.score;
+    el.finalEvent.textContent = [m.title, m.subtitle].filter(Boolean).join('  ·  ');
+    el.finalNameHome.textContent = home.name;
+    el.finalNameAway.textContent = away.name;
+    setAvatar(el.finalImgHome, el.finalInitialsHome, home.name, home.color);
+    setAvatar(el.finalImgAway, el.finalInitialsAway, away.name, away.color);
+
+    // el confeti solo se lanza al terminar, no en cada tic del reloj
+    if (finished && !finalShown) {
+      finalShown = true;
+      showFinal(home, away);
+    } else if (!finished) {
+      finalShown = false;
+    }
 
     // El primer volcado solo memoriza el evento: no dispara avisos, porque
     // son hechos anteriores a la apertura de esta pantalla.
