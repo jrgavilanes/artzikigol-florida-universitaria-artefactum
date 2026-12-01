@@ -563,6 +563,146 @@ html[data-theme="light"] .iconbtn .icon-sun { display: block; }
 }
 .toast.is-on { opacity: 1; transform: translate(-50%, 0); }
 
+/* ---------- cartel de estado especial (movil) ---------- *
+ * PARADO / PENALTI / FIN DEL PARTIDO: la pantalla se reduce a lo
+ * minimo y solo quedan pulsables las acciones que sirven.          */
+
+.ovl {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.2rem;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(12px) saturate(.85);
+}
+.ovl[hidden] { display: none; }
+
+.ovl__card {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .75rem;
+  padding: 1.5rem 1.2rem 1.1rem;
+  border-radius: 26px;
+  border: 1px solid var(--stroke);
+  background: linear-gradient(180deg, var(--card-2), var(--card-3));
+  box-shadow: 0 30px 90px -30px rgba(0, 0, 0, .95);
+  text-align: center;
+}
+
+.ovl__icon { font-size: 2.2rem; line-height: 1; filter: saturate(1.2); }
+
+.ovl__title {
+  font-family: var(--font-num);
+  font-weight: 700;
+  font-size: clamp(2.6rem, 13vw, 4rem);
+  line-height: .95;
+  letter-spacing: .05em;
+}
+.ovl[data-mode="stopped"] .ovl__title,
+.ovl[data-mode="penalty"] .ovl__title {
+  color: var(--warn);
+  text-shadow: 0 0 40px color-mix(in srgb, var(--warn) 45%, transparent);
+}
+.ovl[data-mode="finished"] .ovl__title { color: var(--text); }
+
+.ovl__sub { font-size: .78rem; color: var(--muted); line-height: 1.45; }
+
+.ovl__acts { width: 100%; display: flex; flex-direction: column; gap: .5rem; }
+
+.ovl__btn {
+  width: 100%;
+  min-height: 62px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: linear-gradient(160deg, var(--sheen), var(--sheen-2));
+  font-family: var(--font-num);
+  font-size: 1.2rem;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  font-weight: 600;
+  transition: transform .1s, filter .15s;
+}
+.ovl__btn:active { transform: scale(.97); filter: brightness(1.2); }
+.ovl__btn--go {
+  background: linear-gradient(160deg, var(--good-1), var(--good-2));
+  color: var(--good-ink);
+  box-shadow: 0 12px 30px -16px var(--live);
+}
+.ovl__btn--home {
+  color: var(--home);
+  border-color: color-mix(in srgb, var(--home) 55%, transparent);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--home) 20%, transparent), transparent);
+  box-shadow: 0 10px 26px -14px var(--home);
+}
+.ovl__btn--away {
+  color: var(--away);
+  border-color: color-mix(in srgb, var(--away) 55%, transparent);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--away) 20%, transparent), transparent);
+  box-shadow: 0 10px 26px -14px var(--away);
+}
+
+.ovl__more,
+.ovl__back {
+  font-size: .66rem;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: .45rem .8rem;
+  border-radius: 99px;
+  border: 1px solid var(--stroke-soft);
+}
+.ovl__back { display: none; }
+
+/* plegado: el cartel se reduce a una pastilla y deja ver el panel,
+ * para poder tocar los ajustes o los nombres sin salir del estado */
+.ovl.is-min {
+  background: none;
+  backdrop-filter: none;
+  align-items: flex-start;
+  padding-top: max(.5rem, env(safe-area-inset-top));
+  pointer-events: none;
+}
+.ovl.is-min .ovl__card {
+  pointer-events: auto;
+  width: auto;
+  max-width: none;
+  flex-direction: row;
+  align-items: center;
+  gap: .55rem;
+  padding: .45rem .9rem;
+  border-radius: 99px;
+}
+.ovl.is-min .ovl__icon,
+.ovl.is-min .ovl__sub,
+.ovl.is-min .ovl__acts,
+.ovl.is-min .ovl__more { display: none; }
+.ovl.is-min .ovl__title { font-size: 1.05rem; letter-spacing: .12em; }
+.ovl.is-min .ovl__back { display: block; }
+
+/* el panel baja para que la pastilla no tape la cabecera */
+body.is-ovl-min .app {
+  padding-top: calc(max(.9rem, env(safe-area-inset-top)) + 2.8rem);
+}
+
+/* ---------- botones desactivados ---------- */
+
+.mini:disabled,
+.btn:disabled,
+.ovl__btn:disabled {
+  opacity: .3;
+  filter: grayscale(.7);
+  cursor: not-allowed;
+}
+.mini:disabled:active,
+.btn:disabled:active { transform: none; background: var(--card); filter: grayscale(.7); }
+.btn--plus:disabled:active { background: linear-gradient(160deg, var(--sheen), var(--sheen-2)); }
+
 @media (min-width: 720px) {
   .app { max-width: 640px; }
   .teams { gap: 1rem; }

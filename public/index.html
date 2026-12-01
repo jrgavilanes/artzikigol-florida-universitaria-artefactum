@@ -7,7 +7,9 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚽</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- la fuente no bloquea la pagina: si no hay internet, el marcador funciona igual -->
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
 <link rel="stylesheet" href="/assets/css/scoreboard.css">
 </head>
 <body>
@@ -126,6 +128,12 @@
   <div class="gol__avatar" id="golAvatar"><span class="gol__initials" id="golInitials">•</span><img id="golImg" alt="" hidden></div>
   <div class="gol__text" id="golText">¡GOL!</div>
   <div class="gol__team" id="golTeam"></div>
+</div>
+
+<!-- Aviso de partido parado -->
+<div class="pausa" id="pausa" aria-hidden="true">
+  <div class="pausa__text">PARADO</div>
+  <div class="pausa__sub">Reloj detenido</div>
 </div>
 
 <!-- Aviso de fin de partido -->

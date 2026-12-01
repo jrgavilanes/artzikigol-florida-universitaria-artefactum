@@ -56,6 +56,7 @@
     finalBadgeHome: $('finalBadgeHome'),
     finalBadgeAway: $('finalBadgeAway'),
     finalFx: $('finalFx'),
+    pausa: $('pausa'),
     controlUrl: $('controlUrl'),
     lastPlay: $('lastPlay'),
     fullscreen: $('fullscreen'),
@@ -350,11 +351,20 @@
     el.penHome.hidden = !(m.penalty && m.penalty.team === 'home');
     el.penAway.hidden = !(m.penalty && m.penalty.team === 'away');
 
-    el.status.className = 'status ' + phase.cls;
-    el.statusText.textContent = m.phase === 'break' && m.longBreak ? 'DESCANSO LARGO' : phase.status;
+    // el reloj esta detenido con el partido en marcha: aviso PARADO.
+    // con un penalti en curso manda el aviso de penalti, no este.
+    const paused = (m.phase === 'live' || m.phase === 'break') && !m.running && !m.penalty;
+    el.pausa.classList.toggle('is-on', paused);
 
-    el.phase.textContent = m.phase === 'break' && m.longBreak ? 'DESCANSO LARGO' : phase.phase;
-    el.phase.className = 'center__phase ' + (m.phase === 'live' ? 'is-live' : m.phase === 'break' ? 'is-break' : '');
+    el.status.className = 'status ' + (paused ? 'is-paused' : phase.cls);
+    el.statusText.textContent = paused
+      ? 'PARADO'
+      : (m.phase === 'break' && m.longBreak ? 'DESCANSO LARGO' : phase.status);
+
+    el.phase.textContent = paused
+      ? 'PARADO'
+      : (m.phase === 'break' && m.longBreak ? 'DESCANSO LARGO' : phase.phase);
+    el.phase.className = 'center__phase ' + (paused ? 'is-paused' : m.phase === 'live' ? 'is-live' : m.phase === 'break' ? 'is-break' : '');
 
     el.periodLabel.textContent = 'TIEMPO ' + m.period;
     el.periodTotal.textContent = '/ ' + m.periods;

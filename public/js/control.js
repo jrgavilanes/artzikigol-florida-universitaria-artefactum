@@ -49,6 +49,13 @@
     fHalftimeLength: $('fHalftimeLength'),
     fsBtn: $('fsBtn'),
     themeBtn: $('themeBtn'),
+    ovl: $('ovl'),
+    ovlIcon: $('ovlIcon'),
+    ovlTitle: $('ovlTitle'),
+    ovlSub: $('ovlSub'),
+    ovlActs: $('ovlActs'),
+    ovlMore: $('ovlMore'),
+    ovlBack: $('ovlBack'),
     toast: $('toast')
   };
 
@@ -69,6 +76,7 @@
       });
       const data = await res.json();
       if (data && data.state) render(data.state);
+      else if (data && data.error) toast(data.error);
       return data;
     } catch (err) {
       toast('Sin conexion con el servidor');
@@ -141,6 +149,171 @@
     }, 3000);
   }
 
+  /* ---------------- modo del panel ----------------
+   * El servidor es la fuente de verdad y ya rechaza las acciones que no
+   * apliquen. Aquí solo se desactiva lo que no sirve, para que un toque
+   * accidental no rompa el partido. Las reglas deben coincidir con las
+   * de server.js (isAllowed).
+   */
+
+  function modeOf(m) {
+    if (m.phase === 'finished') return 'finished';
+    if (m.penalty) return 'penalty';
+    if (!m.running && m.phase !== 'pre') return 'stopped';
+    return 'open';
+  }
+
+  const EDITABLE = ['teams', 'settings', 'swap'];
+
+  function isAllowed(d, m) {
+    const mode = modeOf(m);
+    if (mode === 'open') return true;
+    if (mode === 'finished') return d.action === 'start';
+    if (EDITABLE.indexOf(d.action) !== -1) return true;
+    if (mode === 'stopped') {
+      return d.action === 'clock' && (d.op === 'start' || d.op === 'toggle');
+    }
+    if (d.action === 'goal') return true;
+    if (d.action === 'clock') return d.op === 'start' || d.op === 'pause' || d.op === 'toggle';
+    if (d.action === 'penalty') return !!(m.penalty && d.team === m.penalty.team);
+    return false;
+  }
+
+  /** Acción que hace cada botón del panel. */
+  function descriptorOf(btn) {
+    if (btn.dataset.delta) {
+      return {
+        action: Number(btn.dataset.delta) > 0 ? 'goal' : 'undo',
+        team: btn.dataset.team
+      };
+    }
+    if (btn.dataset.penalty) return { action: 'penalty', team: btn.dataset.penalty };
+    if (btn.dataset.clock) {
+      return { action: 'clock', op: btn.dataset.clock === 'reset' ? 'reset' : 'set' };
+    }
+    if (btn.dataset.phase) return { action: 'phase', op: btn.dataset.phase };
+    if (btn.dataset.period) return { action: 'period', op: btn.dataset.period };
+    if (btn.dataset.action) return { action: btn.dataset.action };
+    return null;
+  }
+
+  const RULE_BUTTONS = '[data-team][data-delta], [data-penalty], [data-clock],'
+    + ' [data-phase], [data-period], [data-action]';
+
+  function applyRules(m) {
+    document.body.dataset.mode = modeOf(m);
+
+    const btns = document.querySelectorAll(RULE_BUTTONS);
+    for (const btn of btns) {
+      const d = descriptorOf(btn);
+      if (!d) continue;
+      btn.disabled = !isAllowed(d, m);
+    }
+
+    // el botón grande del reloj: arrancar o pausar
+    const clock = { action: 'clock', op: m.running ? 'pause' : 'start' };
+    el.toggleClock.disabled = !isAllowed(clock, m);
+  }
+
+  /* ---------------- cartel de estado especial ---------------- */
+
+  const OVERLAY = {
+    stopped: {
+      icon: '⏸',
+      title: 'PARADO',
+      sub: 'El reloj esta detenido. Solo puedes arrancarlo.'
+    },
+    penalty: {
+      icon: '⚠',
+      title: '¡PENALTI!',
+      sub: 'El reloj esta parado. Marca el gol o arranca el tiempo.'
+    },
+    finished: {
+      icon: '🏁',
+      title: 'FIN DEL PARTIDO',
+      sub: 'Solo puedes iniciar el siguiente partido.'
+    }
+  };
+
+  let ovlMode = null;
+  let ovlSig = null;
+
+  function renderOverlay(m) {
+    const mode = modeOf(m);
+
+    // al cambiar de estado el cartel vuelve a su forma completa
+    if (mode !== ovlMode) {
+      ovlMode = mode;
+      ovlSig = null;
+      setOverlayMin(false);
+    }
+
+    if (mode === 'open') {
+      el.ovl.hidden = true;
+      return;
+    }
+
+    const info = OVERLAY[mode];
+    el.ovl.hidden = false;
+    el.ovl.dataset.mode = mode;
+    el.ovlIcon.textContent = info.icon;
+    el.ovlTitle.textContent = info.title;
+    el.ovlSub.textContent = info.sub;
+    // con el partido terminado no se puede ni abrir los ajustes
+    el.ovlMore.hidden = mode === 'finished';
+
+    const acts = [];
+    if (mode === 'penalty') {
+      acts.push({
+        label: 'GOL ' + m.home.name,
+        cls: 'ovl__btn--home',
+        body: { action: 'goal', team: 'home' }
+      });
+      acts.push({
+        label: 'GOL ' + m.away.name,
+        cls: 'ovl__btn--away',
+        body: { action: 'goal', team: 'away' }
+      });
+    }
+    if (mode === 'stopped' || mode === 'penalty') {
+      acts.push({
+        label: m.running ? 'Pausar el reloj' : 'Arrancar el reloj',
+        cls: 'ovl__btn--go',
+        body: { action: 'clock', op: m.running ? 'pause' : 'start' }
+      });
+    }
+    if (mode === 'finished') {
+      acts.push({
+        label: 'Iniciar partido',
+        cls: 'ovl__btn--go',
+        body: { action: 'start' }
+      });
+    }
+
+    renderOverlayActs(acts);
+  }
+
+  // los botones del cartel solo se redibujan cuando cambian
+  function renderOverlayActs(acts) {
+    const sig = acts.map((a) => a.body.action + ':' + (a.body.op || '') + ':'
+      + (a.body.team || '') + ':' + a.label).join('|');
+    if (sig === ovlSig) return;
+    ovlSig = sig;
+
+    el.ovlActs.innerHTML = '';
+    acts.forEach((a) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ovl__btn ' + a.cls;
+      b.textContent = a.label;
+      b.addEventListener('click', () => {
+        send(a.body.action, a.body);
+        buzz(20);
+      });
+      el.ovlActs.appendChild(b);
+    });
+  }
+
   /* ---------------- render ---------------- */
 
   function fmtClock(seconds) {
@@ -198,7 +371,6 @@
 
     el.toggleClockLabel.textContent = m.running ? 'Pausar' : (m.phase === 'finished' ? 'Finalizado' : 'Arrancar');
     el.toggleClock.classList.toggle('is-running', m.running);
-    el.toggleClock.disabled = m.phase === 'finished';
 
     el.periodJump.textContent = 'Tiempo ' + m.period;
 
@@ -219,6 +391,9 @@
 
     renderSwatches(el.swatchesHome, m.home.color, 'home');
     renderSwatches(el.swatchesAway, m.away.color, 'away');
+
+    applyRules(m);
+    renderOverlay(m);
 
     handleEvent(s.event, m);
   }
@@ -506,9 +681,27 @@
   el.toggleClock.addEventListener('click', () => {
     if (!state || state.match.phase === 'finished') return;
     const running = state.match.running;
-    send('clock', { op: 'toggle' });
+    send('clock', { op: running ? 'pause' : 'start' });
     buzz(20);
     toast(running ? 'Reloj en pausa' : 'Reloj en marcha');
+  });
+
+  /* ---------------- cartel: plegar para tocar los ajustes ---------------- */
+
+  function setOverlayMin(min) {
+    el.ovl.classList.toggle('is-min', min);
+    // el panel baja para que la pastilla no tape la cabecera
+    document.body.classList.toggle('is-ovl-min', min);
+  }
+
+  el.ovlMore.addEventListener('click', () => {
+    setOverlayMin(true);
+    buzz(8);
+  });
+
+  el.ovlBack.addEventListener('click', () => {
+    setOverlayMin(false);
+    buzz(8);
   });
 
   /* ---------------- edicion de nombres ---------------- */

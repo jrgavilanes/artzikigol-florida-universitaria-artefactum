@@ -126,6 +126,77 @@ function isLongBreak() {
   return m.phase === 'break' && m.period === Math.floor(m.periods / 2);
 }
 
+/* ------------------------------------------------------------------ *
+ * Modo del panel de control
+ * ------------------------------------------------------------------ */
+
+/**
+ * Estado especial en el que se encuentra el partido. El servidor es la
+ * fuente de verdad: el bloqueo de botones del movil es solo una ayuda
+ * visual, aqui es donde de verdad se rechazan las acciones invalidas.
+ *
+ *   open      -> todo permitido (partido en marcha o en espera)
+ *   stopped   -> el reloj esta parado: solo se puede arrancar
+ *   penalty   -> hay aviso de penalti: solo el gol y el reloj
+ *   finished  -> partido terminado: solo iniciar el siguiente
+ */
+function controlMode(m) {
+  if (m.phase === 'finished') return 'finished';
+  if (m.penalty) return 'penalty';
+  // en espera (partido sin empezar) el panel va libre: el arbitro todavia
+  // puede rectificar el reloj, los nombres y los ajustes antes de arrancar
+  if (!m.running && m.phase !== 'pre') return 'stopped';
+  return 'open';
+}
+
+// acciones de edicion (ajustes, nombres, colores): siempre permitidas
+// salvo que el partido haya terminado
+const EDITABLE = ['teams', 'settings', 'swap'];
+
+/**
+ * ¿Se permite la acción d ({action, op?, team?}) en el estado actual?
+ */
+function isAllowed(d, m) {
+  const mode = controlMode(m);
+  if (mode === 'open') return true;
+  if (mode === 'finished') return d.action === 'start';
+  if (EDITABLE.includes(d.action)) return true;
+  if (mode === 'stopped') {
+    // solo queda pulsar Arrancar
+    return d.action === 'clock' && (d.op === 'start' || d.op === 'toggle');
+  }
+  // penalti: el gol y el reloj, nada mas
+  if (d.action === 'goal') return true;
+  if (d.action === 'clock') return d.op === 'start' || d.op === 'pause' || d.op === 'toggle';
+  // se puede cancelar el aviso, pero no cambiarlo de equipo
+  if (d.action === 'penalty') return !!(m.penalty && d.team === m.penalty.team);
+  return false;
+}
+
+/** Traduce la peticion cruda a una accion comparable con las reglas. */
+function descriptorOf(action, body) {
+  const team = body.team === 'away' ? 'away' : 'home';
+  switch (action) {
+    case 'goal':
+    case 'undo':
+    case 'setScore':
+    case 'penalty':
+      return { action, team };
+    case 'clock':
+    case 'phase':
+    case 'period':
+      return { action, op: String(body.op || '') };
+    default:
+      return { action };
+  }
+}
+
+function blockedMessage(mode) {
+  if (mode === 'finished') return 'El partido ha terminado: usa «Iniciar partido»';
+  if (mode === 'penalty') return 'Hay un penalti en curso: solo el gol y el reloj';
+  return 'El reloj esta parado: solo puedes arrancarlo';
+}
+
 function pushEvent(kind, team) {
   state.event = {
     id: crypto.randomUUID(),
@@ -190,8 +261,10 @@ function cleanName(value, fallback) {
 
 function startClock() {
   const m = state.match;
-  if (m.phase === 'pre') m.phase = 'live';
   if (m.phase === 'finished') return;
+  // si ya estaba en marcha no se toca el ancla (el reloj no retrocede)
+  if (m.running) return;
+  if (m.phase === 'pre') m.phase = 'live';
   if (m.clock <= 0) m.clock = m.phase === 'break' ? breakLengthFor(m.period) : m.periodLength;
   m.anchor = Date.now();
   m.running = true;
@@ -209,6 +282,20 @@ function resetClock() {
   m.running = false;
   m.anchor = 0;
   m.clock = m.phase === 'break' ? breakLengthFor(m.period) : m.periodLength;
+}
+
+/** Deja el partido como nuevo: 0-0, tiempo 1, fase en espera. */
+function resetMatch() {
+  const m = state.match;
+  m.home.score = 0;
+  m.away.score = 0;
+  state.goals = [];
+  m.period = 1;
+  m.phase = 'pre';
+  m.running = false;
+  m.anchor = 0;
+  m.clock = m.periodLength;
+  m.penalty = null;
 }
 
 // El tiempo siguiente se deja preparado (reloj a cero, en espera): el arbitro
@@ -237,6 +324,14 @@ function applyAction(body) {
   const action = String(body.action || '');
   const m = state.match;
 
+  // el bloqueo va aqui, no en el movil: el servidor no acepta acciones
+  // que no apliquen al estado actual del partido
+  const mode = controlMode(m);
+  const descriptor = descriptorOf(action, body);
+  if (!isAllowed(descriptor, m)) {
+    return { ok: false, error: blockedMessage(mode) };
+  }
+
   switch (action) {
     case 'teams': {
       m.home.name = cleanName(body.homeName, m.home.name);
@@ -256,8 +351,12 @@ function applyAction(body) {
       const team = body.team === 'away' ? 'away' : 'home';
       m[team].score += 1;
       state.goals.push({ id: crypto.randomUUID(), team, ts: Date.now() });
-      // el penalti se resuelve con el gol: el aviso desaparece
-      if (m.penalty && m.penalty.team === team) m.penalty = null;
+      // el penalti se resuelve con el gol: el aviso desaparece y, si el
+      // propio aviso habia parado el reloj, este vuelve a correr solo
+      if (m.penalty) {
+        if (m.penalty.paused && m.phase !== 'pre') startClock();
+        m.penalty = null;
+      }
       pushEvent('goal', team);
       break;
     }
@@ -267,10 +366,22 @@ function applyAction(body) {
       // segunda pulsacion en el mismo equipo = cancelarlo.
       const team = body.team === 'away' ? 'away' : 'home';
       if (m.penalty && m.penalty.team === team) {
+        // cancelar el aviso: si el penalti habia parado el reloj, arranca
+        if (m.penalty.paused) startClock();
         m.penalty = null;
         pushEvent('penalty-off', team);
       } else {
-        m.penalty = { team, id: crypto.randomUUID(), until: Date.now() + 30000 };
+        // el penalti para el reloj: el arbitro necesita tiempo para el lance
+        const stopped = m.running;
+        if (stopped) pauseClock();
+        m.penalty = {
+          team,
+          id: crypto.randomUUID(),
+          // con el reloj parado el aviso no caduca: solo caduca si el
+          // arbitro vuelve a poner el reloj en marcha (o si ya estaba parado)
+          until: stopped ? null : Date.now() + 30000,
+          paused: stopped
+        };
         pushEvent('penalty', team);
       }
       break;
@@ -314,11 +425,31 @@ function applyAction(body) {
 
     case 'clock': {
       const op = String(body.op || '');
-      if (op === 'start') startClock();
-      else if (op === 'pause') pauseClock();
-      else if (op === 'toggle') (m.running ? pauseClock() : startClock());
-      else if (op === 'reset') resetClock();
-      else if (op === 'set') {
+      if (op === 'start') {
+        startClock();
+        // el arbitro pone el reloj en marcha: el aviso de penalti recupera
+        // su caducidad para que no se quede colgado en el marcador
+        if (m.penalty) {
+          m.penalty.paused = false;
+          m.penalty.until = Date.now() + 30000;
+        }
+      } else if (op === 'pause') {
+        pauseClock();
+        if (m.penalty) m.penalty.paused = false;
+      } else if (op === 'toggle') {
+        if (m.running) {
+          pauseClock();
+          if (m.penalty) m.penalty.paused = false;
+        } else {
+          startClock();
+          if (m.penalty) {
+            m.penalty.paused = false;
+            m.penalty.until = Date.now() + 30000;
+          }
+        }
+      } else if (op === 'reset') {
+        resetClock();
+      } else if (op === 'set') {
         m.clock = clampNum(body.value, 0, m.periodLength * 2, m.clock);
         m.anchor = m.running ? Date.now() : 0;
       }
@@ -377,15 +508,15 @@ function applyAction(body) {
     }
 
     case 'reset': {
-      m.home.score = 0;
-      m.away.score = 0;
-      state.goals = [];
-      m.period = 1;
-      m.phase = 'pre';
-      m.running = false;
-      m.anchor = 0;
-      m.clock = m.periodLength;
-      m.penalty = null;
+      resetMatch();
+      pushEvent('reset', null);
+      break;
+    }
+
+    case 'start': {
+      // «Iniciar partido»: solo vale con el partido terminado. Deja el
+      // marcador a 0-0, el tiempo 1 y la fase en espera.
+      resetMatch();
       pushEvent('reset', null);
       break;
     }
@@ -399,9 +530,11 @@ function applyAction(body) {
         title: m.title
       };
       state = defaultState();
-      Object.assign(m.home, { name: names.homeName, color: names.homeColor });
-      Object.assign(m.away, { name: names.awayName, color: names.awayColor });
-      m.title = names.title;
+      // los nombres se guardan en el estado nuevo (m apuntaba al anterior)
+      const fresh = state.match;
+      Object.assign(fresh.home, { name: names.homeName, color: names.homeColor });
+      Object.assign(fresh.away, { name: names.awayName, color: names.awayColor });
+      fresh.title = names.title;
       pushEvent('reset', null);
       break;
     }
@@ -599,8 +732,10 @@ const server = http.createServer(async (req, res) => {
 setInterval(() => {
   const m = state.match;
 
-  // el aviso de penalti caduca solo (30 s) por si el arbitro se olvida
-  if (m.penalty && Date.now() >= m.penalty.until) {
+  // el aviso de penalti caduca solo (30 s) por si el arbitro se olvida.
+  // con el reloj parado por el propio penalti no caduca: el arbitro
+  // necesita tiempo para el lance
+  if (m.penalty && m.penalty.until && Date.now() >= m.penalty.until) {
     m.penalty = null;
     saveState();
     broadcast();

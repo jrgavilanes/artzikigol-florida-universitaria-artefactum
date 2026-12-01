@@ -21,10 +21,24 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚽</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- la fuente no bloquea la pagina: si no hay internet, el panel funciona igual -->
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
 <link rel="stylesheet" href="/assets/css/control.css">
 </head>
 <body>
+
+<!-- Estado especial: PARADO / PENALTI / FIN DEL PARTIDO -->
+<div class="ovl" id="ovl" data-mode="stopped" hidden>
+  <div class="ovl__card">
+    <span class="ovl__icon" id="ovlIcon">⏸</span>
+    <h2 class="ovl__title" id="ovlTitle">PARADO</h2>
+    <p class="ovl__sub" id="ovlSub">El reloj esta detenido. Solo puedes arrancarlo.</p>
+    <div class="ovl__acts" id="ovlActs"></div>
+    <button class="ovl__more" id="ovlMore" type="button">⚙ Ajustes y nombres</button>
+    <button class="ovl__back" id="ovlBack" type="button">volver</button>
+  </div>
+</div>
 
 <div class="app">
 

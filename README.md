@@ -62,14 +62,17 @@ Al arrancar imprime:
 ### Control (`/control`)
 
 - Botón **GOL** grande por equipo (+1) y botón **−** para deshacer.
-- **¡PENALTI!** por equipo: avisa al marcador y marca al equipo favorecido.
-  Una segunda pulsación lo cancela; se resuelve solo al marcar el gol.
+- **¡PENALTI!** por equipo: avisa al marcador, **para el reloj** y marca al
+  equipo favorecido. Una segunda pulsación lo cancela; se resuelve solo al
+  marcar el gol.
 - Reloj: arrancar / pausar, reiniciar, ±1 minuto, salto a descanso.
 - Tiempos: anterior / siguiente / salto a un tiempo concreto.
 - Nombres de equipo (desde *Ajustes* o tocando el nombre en la tarjeta) y
   colores (10 predefinidos).
 - Ajustes: nombre del evento, nº de tiempos, minutos por tiempo, descanso y
   descanso largo.
+- **Solo se puede pulsar lo que sirve**: en cada situación el móvil deja
+  vivos únicamente los botones válidos (ver *Estados especiales*).
 - **⛶ Pantalla completa**: quita la barra de direcciones del navegador y
   **fija el móvil en vertical** (no gira). En el PC se puede probar con
   DevTools → modo dispositivo.
@@ -81,6 +84,9 @@ Al arrancar imprime:
 > En iPhone la web no puede quitar la barra de direcciones: usa
 > *Compartir → Añadir a pantalla de inicio* y ábrela desde el icono (queda como
 > app a pantalla completa).
+
+> Las dos pantallas funcionan **sin internet**: las fuentes se cargan sin
+> bloquear la página y, si no hay cobertura, los bots salen con sus iniciales.
 
 ---
 
@@ -110,8 +116,8 @@ public/audio/freed-from-desire.mp3
 ```
 
 Suena en bucle mientras el reloj está parado (descanso entre tiempos, descanso
-largo o final del partido) y se corta en cuanto arranca el siguiente tiempo o
-se reinicia el partido.
+largo, final del partido o **cualquier pausa del árbitro**) y se corta en
+cuanto arranca el siguiente tiempo o se reinicia el partido.
 
 Si el archivo está, suena. Si no, el marcador **no se rompe**: suena el
 silbato y aparece un aviso en pantalla diciendo qué archivo falta.
@@ -119,6 +125,71 @@ silbato y aparece un aviso en pantalla diciendo qué archivo falta.
 > *Freed from Desire* (Moloko) tiene derechos de autor, así que el archivo
 > **no está en el repo** (está en `.gitignore`): ponlo tú en `public/audio/`.
 > Ver `public/audio/README.md`.
+
+---
+
+## Estados especiales
+
+El panel de control ofrece **únicamente las acciones válidas** en cada
+momento, para que un toque accidental no rompa el partido. Los botones que no
+sirven se muestran apagados y, además, **el servidor los rechaza** (es la
+fuente de verdad: el bloqueo no depende solo del móvil).
+
+| Estado | Cuándo | Qué queda pulsable |
+|---|---|---|
+| **Normal** | reloj en marcha, o partido en espera | todo |
+| **PARADO** | el árbitro pausa el reloj (con el partido en marcha) | **Arrancar** |
+| **¡PENALTI!** | hay aviso de penalti | **GOL** (de cualquier equipo), **Arrancar** y cancelar el aviso |
+| **FIN DEL PARTIDO** | el partido ha terminado | **Iniciar partido** |
+
+### 1. Juego parado (el árbitro pausa el reloj)
+
+- Sale un **PARADO** en grande, a pantalla completa, en el móvil.
+- **Solo** queda pulsable el botón **Arrancar**.
+- Quedan bloqueados: `GOL` (+1 y −), `¡PENALTI!`, `Reiniciar reloj`,
+  `− 1 min`, `+ 1 min`, `Descanso`, `◀ Anterior`, `Tiempo N`,
+  `Siguiente ▶`, `Jugar`, `Finalizar`, `Reiniciar partido` y
+  `Restablecer todo`.
+- Al pulsar **Arrancar** desaparece el cartel y el reloj sigue desde donde
+  estaba (no se reinicia ni pierde tiempo).
+- Con **⚙ Ajustes y nombres** el cartel se pliega en una pastilla: el panel
+  queda accesible para tocar los ajustes o los nombres (siguen editables:
+  solo se bloquea lo que rompe el partido).
+
+### 2. Penalti
+
+- Al pulsar `¡PENALTI!` **el reloj se para solo**: el tiempo se detiene.
+- **Solo** quedan pulsables **GOL** (del equipo que sea) y **Arrancar** el
+  tiempo de nuevo. El botón `¡PENALTI!` del equipo con el aviso sigue
+  pulsable para **cancelarlo**; el del otro equipo, no (no se puede cambiar
+  de equipo mientras hay aviso).
+- Quedan bloqueados: `−` (deshacer gol), `Reiniciar reloj`, `±1 min`,
+  `Descanso`, cambio de tiempos, `Finalizar`, `Reiniciar partido` y
+  `Restablecer todo`.
+- Al marcar el gol, el aviso de penalti desaparece y **el reloj se reanuda
+  solo**.
+- Mientras el reloj está parado por el penalti, el aviso **no caduca** (el
+  árbitro necesita tiempo para el lance). Si el árbitro vuelve a arrancar el
+  reloj, el aviso recupera su caducidad de 30 s.
+
+### 3. Fin de partido
+
+- Solo queda pulsable un botón grande **Iniciar partido**.
+- No se pueden marcar más goles, ni tocar el reloj, ni cambiar de tiempo, ni
+  abrir los ajustes.
+- **Iniciar partido** deja el marcador a 0-0, el tiempo 1 y la fase *en
+  espera*, dejando el móvil listo para el siguiente partido.
+
+### En el marcador del proyector
+
+El cartel **PARADO** sale también a pantalla completa en `/` cuando el reloj
+está detenido con el partido en marcha (el estado de arriba pasa a *PARADO*).
+Con un penalti en curso manda el aviso de penalti.
+
+### Antes de empezar (fase *en espera*)
+
+El panel **no** se bloquea: antes de arrancar, el árbitro puede rectificar el
+reloj (`Reiniciar reloj`, `±1 min`), los nombres, los colores y los ajustes.
 
 ---
 
@@ -163,7 +234,11 @@ Todo configurable desde *Ajustes* en el panel de control.
 { "action": "swap" }
 { "action": "reset" }       // borra goles, mantiene nombres
 { "action": "resetAll" }    // vuelve a los valores por defecto
+{ "action": "start" }       // «Iniciar partido» (solo con el partido terminado)
 ```
+
+Las acciones que no aplican al estado actual se **rechazan** con
+`400 { "ok": false, "error": "…" }` (ver *Estados especiales*).
 
 ---
 
