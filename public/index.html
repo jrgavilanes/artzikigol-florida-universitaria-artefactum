@@ -34,6 +34,10 @@
     <div class="topbar__right">
       <div class="conn" id="conn" title="Conexion con el control"><i></i><span>conectado</span></div>
       <div class="status" id="status"><span class="status__dot"></span><span class="status__text">SIN INICIAR</span></div>
+      <button class="iconbtn" id="sound" title="Activar sonido" aria-label="Activar sonido" aria-pressed="false">
+        <svg class="icon-sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg>
+        <svg class="icon-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+      </button>
       <button class="iconbtn" id="fullscreen" title="Pantalla completa" aria-label="Pantalla completa">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
       </button>
@@ -137,11 +141,14 @@
           <img id="finalImgHome" alt="" hidden>
         </div>
         <div class="final__name" id="finalNameHome">LOCAL</div>
-        <div class="final__points" id="finalHome">0</div>
         <div class="final__badge" id="finalBadgeHome">CAMPEON</div>
       </div>
 
-      <div class="final__dash">-</div>
+      <div class="final__score">
+        <span class="final__points final__points--home" id="finalHome">0</span>
+        <i>-</i>
+        <span class="final__points final__points--away" id="finalAway">0</span>
+      </div>
 
       <div class="final__team final__team--away" id="finalTeamAway">
         <div class="final__avatar">
@@ -149,7 +156,6 @@
           <img id="finalImgAway" alt="" hidden>
         </div>
         <div class="final__name" id="finalNameAway">VISITANTE</div>
-        <div class="final__points" id="finalAway">0</div>
         <div class="final__badge" id="finalBadgeAway">CAMPEON</div>
       </div>
     </div>
@@ -158,6 +164,10 @@
   <div class="final__fx" id="finalFx" aria-hidden="true"></div>
 </div>
 
+<!-- Aviso de sonido -->
+<div class="hint" id="hint" hidden></div>
+
+<script src="/assets/js/audio.js"></script>
 <script src="/assets/js/scoreboard.js"></script>
 </body>
 </html>

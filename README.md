@@ -54,6 +54,8 @@ Al arrancar imprime:
 - Al marcar gol, **el que marca celebra** (salto, brillo y confeti) y **el que
   encaja se entristece** (se desploma, se apaga y le llueve).
 - Aviso **¡PENALTI!** en ámbar y cartel junto al equipo favorecido.
+- **Sonido**: bocina de estadio al marcar gol y silbato + música mientras el
+  reloj está parado (ver *Sonido* más abajo).
 - Panel de **FIN DEL PARTIDO** con el resultado.
 - URL del control siempre visible en el pie.
 
@@ -79,6 +81,44 @@ Al arrancar imprime:
 > En iPhone la web no puede quitar la barra de direcciones: usa
 > *Compartir → Añadir a pantalla de inicio* y ábrela desde el icono (queda como
 > app a pantalla completa).
+
+---
+
+## Sonido
+
+El marcador (`/`) tiene sonido. Se activa con el botón **🔊** de la barra
+superior. Los navegadores exigen un toque antes de dejar sonar audio: por eso
+**cualquier clic o toque en la página** (el botón 🔊, el de pantalla completa,
+el del confeti…) desbloquea el sonido, aunque el marcador esté en un proyector
+y nadie lo toque.
+
+| Momento | Qué suena |
+|---|---|
+| Gol | Bocina de estadio (sintetizada) |
+| Fin de un tiempo (o pausa del reloj) | Silbato del árbitro (sintetizado) y luego la música |
+| Empieza un tiempo nuevo / un partido nuevo | La música se corta |
+
+Bocina y silbato se generan con la Web Audio API: **no necesitan ningún
+archivo**.
+
+### La música
+
+Se busca en `public/audio/`:
+
+```
+public/audio/freed-from-desire.mp3
+```
+
+Suena en bucle mientras el reloj está parado (descanso entre tiempos, descanso
+largo o final del partido) y se corta en cuanto arranca el siguiente tiempo o
+se reinicia el partido.
+
+Si el archivo está, suena. Si no, el marcador **no se rompe**: suena el
+silbato y aparece un aviso en pantalla diciendo qué archivo falta.
+
+> *Freed from Desire* (Moloko) tiene derechos de autor, así que el archivo
+> **no está en el repo** (está en `.gitignore`): ponlo tú en `public/audio/`.
+> Ver `public/audio/README.md`.
 
 ---
 

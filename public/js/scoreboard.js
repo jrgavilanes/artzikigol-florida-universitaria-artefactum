@@ -58,7 +58,9 @@
     finalFx: $('finalFx'),
     controlUrl: $('controlUrl'),
     lastPlay: $('lastPlay'),
-    fullscreen: $('fullscreen')
+    fullscreen: $('fullscreen'),
+    sound: $('sound'),
+    hint: $('hint')
   };
 
   const PHASES = {
@@ -210,6 +212,94 @@
     buildFinalConfetti();
   }
 
+  /* ---------------- sonido ---------------- */
+
+  const SOUND = window.ArtzikiSound;
+
+  let hintTimer = null;
+  let musicWanted = false;
+  let musicKnown = false;
+
+  function showHint(text, ms) {
+    if (!el.hint) return;
+    el.hint.textContent = text;
+    el.hint.hidden = false;
+    clearTimeout(hintTimer);
+    hintTimer = setTimeout(() => { el.hint.hidden = true; }, ms || 6000);
+  }
+
+  function hideHint() {
+    clearTimeout(hintTimer);
+    if (el.hint) el.hint.hidden = true;
+  }
+
+  if (SOUND) {
+    // el archivo no carga o no se puede reproducir
+    SOUND.onMusicError = (err, text) => {
+      showHint(text || 'No se pudo reproducir la musica: revisa public/audio/', 9000);
+      console.warn('[artzikigol] musica no disponible:', err && err.message);
+    };
+    // el navegador bloquea la musica hasta que el usuario toca la pagina
+    SOUND.onMusicBlocked = () => {
+      showHint('Toca la pantalla o el altavoz para activar el sonido', 9000);
+    };
+  }
+
+  // el icono refleja el estado real: desbloqueado y sin silenciar
+  function updateSoundButton() {
+    if (!SOUND || !el.sound) return;
+    const on = SOUND.isUnlocked() && !SOUND.isMuted();
+    el.sound.classList.toggle('is-on', on);
+    el.sound.setAttribute('aria-pressed', on ? 'true' : 'false');
+    el.sound.title = on ? 'Silenciar' : 'Activar sonido';
+    el.sound.setAttribute('aria-label', on ? 'Silenciar' : 'Activar sonido');
+  }
+
+  el.sound.addEventListener('click', () => {
+    if (!SOUND) return;
+    if (!SOUND.isUnlocked()) {
+      // primer toque: desbloquea el audio (resume() es asincrono, hay que esperar)
+      SOUND.unlock().then((ok) => {
+        SOUND.setMuted(false);
+        updateSoundButton();
+        hideHint();
+        if (!ok) showHint('Este navegador no permite sonido');
+        else SOUND.horn(0.5);   // prueba de sonido
+      });
+      return;
+    }
+    // los siguientes toques silencian y reactivan
+    const muted = SOUND.toggleMuted();
+    updateSoundButton();
+    hideHint();
+    if (!muted) SOUND.horn(0.5);   // prueba de sonido
+  });
+
+  // la musica suena mientras el reloj esta parado (fin de tiempo, descanso o
+  // pausa) y se corta en cuanto arranca un tiempo nuevo o un partido nuevo
+  function syncMusicWithClock(stopped, first) {
+    if (!SOUND) return;
+    if (first) {
+      // al abrir la pantalla no suena de golpe: espera a que se toque algo
+      musicWanted = stopped;
+      SOUND.setMusicWanted(stopped);
+      return;
+    }
+    if (stopped === musicWanted) return;
+    musicWanted = stopped;
+    if (stopped) {
+      SOUND.whistle();   // silbato del arbitro
+      setTimeout(() => { if (musicWanted) SOUND.setMusicWanted(true); }, 1200);
+    } else {
+      SOUND.setMusicWanted(false);
+    }
+  }
+
+  // sin un toque previo el navegador deja el sonido bloqueado
+  setTimeout(() => {
+    if (SOUND && !SOUND.isUnlocked()) showHint('Toca la pantalla o el altavoz para activar el sonido', 8000);
+  }, 1500);
+
   /* ---------------- utilidades ---------------- */
 
   function fmtClock(seconds) {
@@ -303,6 +393,14 @@
       finalShown = false;
     }
 
+    // la musica arranca al parar el reloj y se corta al empezar otro tiempo
+    const stopped = m.phase === 'break' || m.phase === 'finished' || (m.phase === 'live' && !m.running);
+    syncMusicWithClock(stopped, !musicKnown);
+    musicKnown = true;
+
+    // el icono del altavoz refleja el estado real del sonido
+    updateSoundButton();
+
     // El primer volcado solo memoriza el evento: no dispara avisos, porque
     // son hechos anteriores a la apertura de esta pantalla.
     if (firstRender) {
@@ -328,6 +426,7 @@
         setAvatar(el.golImg, el.golInitials, team.name, team.color);
         flashGol(team.color);
         celebrate(event.team, event.team === 'home' ? 'away' : 'home');
+        if (SOUND) SOUND.horn();
         el.lastPlay.textContent = 'GOL de ' + team.name + ' (' + fmtClock(m.clock) + ')';
         break;
       }

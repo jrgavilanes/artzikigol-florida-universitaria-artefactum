@@ -4,6 +4,13 @@ node_modules/
 # estado persistente del marcador (se regenera solo)
 data/
 
+# musica con derechos de autor: cada uno coloca su mp3 en public/audio/
+public/audio/*.mp3
+public/audio/*.ogg
+public/audio/*.wav
+public/audio/*.m4a
+public/audio/*.flac
+
 # logs
 *.log
 npm-debug.log*

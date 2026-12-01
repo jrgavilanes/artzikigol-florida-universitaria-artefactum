@@ -428,7 +428,12 @@ const MIME = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.ico': 'image/x-icon',
-  '.webmanifest': 'application/manifest+json'
+  '.webmanifest': 'application/manifest+json',
+  '.mp3': 'audio/mpeg',
+  '.ogg': 'audio/ogg',
+  '.wav': 'audio/wav',
+  '.m4a': 'audio/mp4',
+  '.flac': 'audio/flac'
 };
 
 function sendJson(res, code, body) {
@@ -478,9 +483,44 @@ function serveFile(res, filePath, req) {
       return;
     }
     const type = MIME[path.extname(filePath).toLowerCase()] || 'application/octet-stream';
+
+    // peticiones por rango: el navegador puede buscar dentro del mp3 y
+    // Safari/iOS solo reproduce audio con estas respuestas
+    const range = req.headers.range;
+    if (range) {
+      const m = /^bytes=(\d*)-(\d*)$/.exec(String(range).trim());
+      if (m) {
+        let start = m[1] === '' ? null : parseInt(m[1], 10);
+        let end = m[2] === '' ? null : parseInt(m[2], 10);
+        if (start === null && end !== null) {
+          start = Math.max(0, stat.size - end);
+          end = stat.size - 1;
+        } else if (start !== null && end === null) {
+          end = stat.size - 1;
+        }
+        if (start !== null && end !== null && start <= end && start < stat.size) {
+          end = Math.min(end, stat.size - 1);
+          res.writeHead(206, {
+            'Content-Type': type,
+            'Content-Length': end - start + 1,
+            'Content-Range': `bytes ${start}-${end}/${stat.size}`,
+            'Accept-Ranges': 'bytes',
+            ETag: etag,
+            'Cache-Control': 'no-cache'
+          });
+          fs.createReadStream(filePath, { start, end }).pipe(res);
+          return;
+        }
+        res.writeHead(416, { 'Content-Range': `bytes */${stat.size}` });
+        res.end();
+        return;
+      }
+    }
+
     res.writeHead(200, {
       'Content-Type': type,
       'Content-Length': stat.size,
+      'Accept-Ranges': 'bytes',
       ETag: etag,
       'Cache-Control': 'no-cache'
     });
