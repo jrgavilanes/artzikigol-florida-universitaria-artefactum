@@ -814,6 +814,14 @@ body { user-select: none; }
   text-shadow: 0 6px 30px rgba(0, 0, 0, .6);
 }
 
+/* los dos numeros, bien separados para que se lean como dos marcas */
+.final__score {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(2rem, 6vw, 7rem);
+}
+
 .final__points {
   font-family: var(--font-num);
   font-weight: 700;
@@ -822,14 +830,6 @@ body { user-select: none; }
   font-variant-numeric: tabular-nums;
   color: #fff;
   text-shadow: 0 10px 60px rgba(0, 0, 0, .7);
-}
-
-.final__dash {
-  font-family: var(--font-num);
-  font-size: clamp(2.4rem, 6vmin, 6rem);
-  color: var(--muted);
-  opacity: .55;
-  transform: translateY(.08em);
 }
 
 /* cartel de campeon / empate */
