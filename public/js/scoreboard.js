@@ -1,0 +1,372 @@
+/* ==================================================================
+   ARTZIKIGOL · Pantalla de marcador
+   ================================================================== */
+(function () {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+
+  const el = {
+    board: $('board'),
+    title: $('title'),
+    subtitle: $('subtitle'),
+    status: $('status'),
+    statusText: document.querySelector('#status .status__text'),
+    conn: $('conn'),
+    nameHome: $('nameHome'),
+    nameAway: $('nameAway'),
+    teamHome: $('teamHome'),
+    teamAway: $('teamAway'),
+    avatarHome: $('avatarHome'),
+    avatarAway: $('avatarAway'),
+    imgHome: $('imgHome'),
+    imgAway: $('imgAway'),
+    initialsHome: $('initialsHome'),
+    initialsAway: $('initialsAway'),
+    fxHome: $('fxHome'),
+    fxAway: $('fxAway'),
+    scoreHome: $('scoreHome'),
+    scoreAway: $('scoreAway'),
+    penHome: $('penHome'),
+    penAway: $('penAway'),
+    periodLabel: $('periodLabel'),
+    periodTotal: $('periodTotal'),
+    clockDigits: $('clockDigits'),
+    clock: $('clock'),
+    phase: $('phase'),
+    dots: $('dots'),
+    gol: $('gol'),
+    golText: document.querySelector('#gol .gol__text'),
+    golTeam: $('golTeam'),
+    golAvatar: $('golAvatar'),
+    golImg: $('golImg'),
+    golInitials: $('golInitials'),
+    final: $('final'),
+    finalHome: $('finalHome'),
+    finalAway: $('finalAway'),
+    controlUrl: $('controlUrl'),
+    lastPlay: $('lastPlay'),
+    fullscreen: $('fullscreen')
+  };
+
+  const PHASES = {
+    pre: { status: 'SIN INICIAR', cls: 'is-pre', phase: 'EN ESPERA' },
+    live: { status: 'EN JUEGO', cls: 'is-live', phase: 'EN JUEGO' },
+    break: { status: 'DESCANSO', cls: 'is-break', phase: 'DESCANSO' },
+    finished: { status: 'FINALIZADO', cls: 'is-finished', phase: 'FINALIZADO' }
+  };
+
+  let lastEventId = null;
+  let lastScores = { home: 0, away: 0 };
+  let firstRender = true;
+
+  /* ---------------- avatares (DiceBear) ---------------- */
+
+  const DICEBEAR = 'https://api.dicebear.com/9.x/bottts/svg';
+
+  // "REAL MADRID" -> "RM" · "LOCAL" -> "LO"
+  function initialsOf(name) {
+    const words = String(name || '').trim().split(/\s+/).filter(Boolean);
+    if (!words.length) return '?';
+    if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+    return (words[0][0] + words[1][0]).toUpperCase();
+  }
+
+  function avatarUrl(name, color) {
+    const seed = encodeURIComponent(String(name || 'local'));
+    const bg = String(color || '#38bdf8').replace('#', '');
+    return DICEBEAR + '?seed=' + seed + '&backgroundColor=' + bg + '&radius=50&size=200';
+  }
+
+  // El bot se pide a DiceBear; si no hay internet se queda las iniciales.
+  function setAvatar(img, initials, name, color) {
+    initials.textContent = initialsOf(name);
+    const url = avatarUrl(name, color);
+    if (img.dataset.url === url) return;
+    img.dataset.url = url;
+    img.hidden = true;
+    img.onload = () => { img.hidden = false; };
+    img.onerror = () => { img.hidden = true; };
+    img.src = url;
+  }
+
+  /* ---------------- celebracion del gol ---------------- */
+
+  const CONFETTI = 16;
+  const RAIN = 9;
+  const HUES = [0, 32, 55, 140, 190, 265, 330];
+
+  function buildConfetti(node) {
+    node.innerHTML = '';
+    for (let i = 0; i < CONFETTI; i++) {
+      const p = document.createElement('i');
+      p.className = 'c';
+      const angle = (Math.PI * 2 * i) / CONFETTI + Math.random() * 0.45;
+      const dist = 90 + Math.random() * 150;
+      p.style.setProperty('--x', Math.round(Math.cos(angle) * dist) + 'px');
+      p.style.setProperty('--y', Math.round(Math.sin(angle) * dist - 30) + 'px');
+      p.style.setProperty('--r', Math.round(Math.random() * 760 - 380) + 'deg');
+      p.style.setProperty('--h', HUES[i % HUES.length] + 'deg');
+      p.style.setProperty('--d', (Math.random() * 0.18).toFixed(2) + 's');
+      node.appendChild(p);
+    }
+  }
+
+  function buildRain(node) {
+    node.innerHTML = '';
+    for (let i = 0; i < RAIN; i++) {
+      const p = document.createElement('i');
+      p.className = 'r';
+      p.style.setProperty('--x', (Math.random() * 100).toFixed(1) + '%');
+      p.style.setProperty('--d', (Math.random() * 0.6).toFixed(2) + 's');
+      p.style.setProperty('--t', (0.55 + Math.random() * 0.55).toFixed(2) + 's');
+      node.appendChild(p);
+    }
+  }
+
+  let fxTimer = null;
+
+  // winner celebra · perdedor se entristece
+  function celebrate(winner, loser) {
+    const win = winner === 'home' ? el.teamHome : el.teamAway;
+    const lose = loser === 'home' ? el.teamHome : el.teamAway;
+    const winFx = winner === 'home' ? el.fxHome : el.fxAway;
+    const loseFx = loser === 'home' ? el.fxHome : el.fxAway;
+
+    buildConfetti(winFx);
+    buildRain(loseFx);
+
+    win.classList.remove('is-happy');
+    lose.classList.remove('is-sad');
+    void win.offsetWidth;
+    win.classList.add('is-happy');
+    lose.classList.add('is-sad');
+
+    clearTimeout(fxTimer);
+    fxTimer = setTimeout(() => {
+      win.classList.remove('is-happy');
+      lose.classList.remove('is-sad');
+    }, 3000);
+  }
+
+  function stopCelebration() {
+    clearTimeout(fxTimer);
+    el.teamHome.classList.remove('is-happy', 'is-sad');
+    el.teamAway.classList.remove('is-happy', 'is-sad');
+  }
+
+  /* ---------------- utilidades ---------------- */
+
+  function fmtClock(seconds) {
+    const s = Math.max(0, Math.round(seconds));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
+  }
+
+  function bump(node) {
+    node.classList.remove('is-bump');
+    void node.offsetWidth;
+    node.classList.add('is-bump');
+    setTimeout(() => node.classList.remove('is-bump'), 320);
+  }
+
+  function render(state) {
+    const m = state.match;
+    const home = m.home;
+    const away = m.away;
+    const phase = PHASES[m.phase] || PHASES.pre;
+
+    document.documentElement.style.setProperty('--home', home.color);
+    document.documentElement.style.setProperty('--away', away.color);
+
+    el.title.textContent = m.title || 'ARTZIKIGOL';
+    el.subtitle.textContent = m.subtitle || '';
+    el.subtitle.hidden = !m.subtitle;
+
+    el.nameHome.textContent = home.name;
+    el.nameAway.textContent = away.name;
+
+    // avatares: el bot sale del nombre del equipo
+    setAvatar(el.imgHome, el.initialsHome, home.name, home.color);
+    setAvatar(el.imgAway, el.initialsAway, away.name, away.color);
+
+    if (String(el.scoreHome.textContent) !== String(home.score)) {
+      el.scoreHome.textContent = home.score;
+      if (lastScores.home !== home.score && lastScores.home !== null) bump(el.scoreHome);
+    }
+    if (String(el.scoreAway.textContent) !== String(away.score)) {
+      el.scoreAway.textContent = away.score;
+      if (lastScores.away !== away.score && lastScores.away !== null) bump(el.scoreAway);
+    }
+    lastScores = { home: home.score, away: away.score };
+
+    // aviso de penalti en curso
+    el.penHome.hidden = !(m.penalty && m.penalty.team === 'home');
+    el.penAway.hidden = !(m.penalty && m.penalty.team === 'away');
+
+    el.status.className = 'status ' + phase.cls;
+    el.statusText.textContent = m.phase === 'break' && m.longBreak ? 'DESCANSO LARGO' : phase.status;
+
+    el.phase.textContent = m.phase === 'break' && m.longBreak ? 'DESCANSO LARGO' : phase.phase;
+    el.phase.className = 'center__phase ' + (m.phase === 'live' ? 'is-live' : m.phase === 'break' ? 'is-break' : '');
+
+    el.periodLabel.textContent = 'TIEMPO ' + m.period;
+    el.periodTotal.textContent = '/ ' + m.periods;
+
+    // reloj
+    el.clockDigits.textContent = fmtClock(m.clock);
+    el.clock.classList.toggle('is-low', m.phase === 'live' && m.clock <= 60 && m.clock > 10);
+    el.clock.classList.toggle('is-critical', m.phase === 'live' && m.clock <= 10);
+
+    // puntos de tiempo
+    if (el.dots.childElementCount !== m.periods) {
+      el.dots.innerHTML = '';
+      for (let i = 0; i < m.periods; i++) el.dots.appendChild(document.createElement('i'));
+    }
+    [...el.dots.children].forEach((dot, i) => {
+      dot.classList.toggle('is-done', i + 1 < m.period || m.phase === 'finished');
+      dot.classList.toggle('is-current', i + 1 === m.period && m.phase !== 'finished');
+    });
+
+    // fin de partido
+    el.final.classList.toggle('is-on', m.phase === 'finished');
+    el.finalHome.textContent = home.score;
+    el.finalAway.textContent = away.score;
+
+    // El primer volcado solo memoriza el evento: no dispara avisos, porque
+    // son hechos anteriores a la apertura de esta pantalla.
+    if (firstRender) {
+      firstRender = false;
+      lastEventId = state.event ? state.event.id : null;
+    } else {
+      handleEvent(state.event, state);
+    }
+  }
+
+  /* ---------------- eventos ---------------- */
+
+  function handleEvent(event, state) {
+    if (!event || event.id === lastEventId) return;
+    lastEventId = event.id;
+    const m = state.match;
+
+    switch (event.kind) {
+      case 'goal': {
+        const team = m[event.team];
+        el.golText.textContent = '¡GOL!';
+        el.golTeam.textContent = team.name;
+        setAvatar(el.golImg, el.golInitials, team.name, team.color);
+        flashGol(team.color);
+        celebrate(event.team, event.team === 'home' ? 'away' : 'home');
+        el.lastPlay.textContent = 'GOL de ' + team.name + ' (' + fmtClock(m.clock) + ')';
+        break;
+      }
+      case 'undo': {
+        const team = m[event.team];
+        el.golText.textContent = 'ANULADO';
+        el.golTeam.textContent = team.name;
+        flashGol('#64748b');
+        // el gol anulado deja al equipo sin scoring: el otro se lleva la alegria
+        celebrate(event.team === 'home' ? 'away' : 'home', event.team);
+        el.lastPlay.textContent = 'Gol anulado · ' + team.name;
+        break;
+      }
+      case 'period-end': {
+        el.lastPlay.textContent = 'Fin del tiempo ' + m.period;
+        break;
+      }
+      case 'period-start': {
+        el.lastPlay.textContent = 'Comienza el tiempo ' + m.period;
+        break;
+      }
+      case 'match-end': {
+        el.lastPlay.textContent = 'Fin del partido';
+        break;
+      }
+      case 'penalty': {
+        const team = m[event.team];
+        el.golText.textContent = '¡PENALTI!';
+        el.golTeam.textContent = team.name;
+        flashGol(team.color, true);
+        el.lastPlay.textContent = 'Penalti a favor de ' + team.name;
+        break;
+      }
+      case 'penalty-off': {
+        el.lastPlay.textContent = 'Penalti anulado · ' + m[event.team].name;
+        break;
+      }
+      case 'reset': {
+        stopCelebration();
+        el.lastPlay.textContent = '—';
+        break;
+      }
+    }
+  }
+
+  function flashGol(color, isPenalty) {
+    el.gol.style.setProperty('--gol-color', color || '#fff');
+    el.gol.classList.remove('is-on', 'is-penalty');
+    void el.gol.offsetWidth;
+    if (isPenalty) el.gol.classList.add('is-penalty');
+    el.gol.classList.add('is-on');
+  }
+
+  /* ---------------- conexion ---------------- */
+
+  function connect() {
+    const es = new EventSource('/api/stream');
+
+    es.onopen = () => {
+      el.conn.classList.remove('is-off');
+      el.conn.querySelector('span').textContent = 'conectado';
+    };
+
+    es.onmessage = (msg) => {
+      try {
+        render(JSON.parse(msg.data));
+      } catch (err) {
+        console.error('[artzikigol] estado ilegible', err);
+      }
+    };
+
+    es.onerror = () => {
+      el.conn.classList.add('is-off');
+      el.conn.querySelector('span').textContent = 'sin conexion';
+    };
+  }
+
+  /* ---------------- extras ---------------- */
+
+  function loadControlUrl() {
+    fetch('/api/info')
+      .then((r) => r.json())
+      .then((data) => {
+        if (data && data.host) {
+          el.controlUrl.textContent = 'http://' + data.host + ':' + data.port + '/control';
+        }
+      })
+      .catch(() => {});
+  }
+
+  el.fullscreen.addEventListener('click', () => {
+    if (document.fullscreenElement) {
+      document.exitFullscreen();
+    } else if (document.documentElement.requestFullscreen) {
+      document.documentElement.requestFullscreen();
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'f' || e.key === 'F') el.fullscreen.click();
+  });
+
+  connect();
+  loadControlUrl();
+
+  // primer volcado por si el SSE tarda
+  fetch('/api/state')
+    .then((r) => r.json())
+    .then((data) => { if (data && data.state) render(data.state); })
+    .catch(() => {});
+})();

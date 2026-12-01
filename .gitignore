@@ -1,0 +1,21 @@
+# dependencias (no hay, pero por si acaso)
+node_modules/
+
+# estado persistente del marcador (se regenera solo)
+data/
+
+# logs
+*.log
+npm-debug.log*
+logs/
+
+# entorno
+.env
+.env.local
+
+# editores
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db

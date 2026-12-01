@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060912">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ARTZIKIGOL">
+<title>ARTZIKIGOL · Control</title>
+<script>
+  // Se aplica el tema antes de pintar para que no haya un fogonazo al cargar
+  (function () {
+    try {
+      var t = localStorage.getItem('artzikigol.theme');
+      if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+    } catch (e) { /* modo privado: se queda el tema por defecto */ }
+  })();
+</script>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚽</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/control.css">
+</head>
+<body>
+
+<div class="app">
+
+  <header class="hd">
+    <div class="hd__brand">
+      <span class="hd__ball" aria-hidden="true">⚽</span>
+      <div>
+        <strong>ARTZIKIGOL</strong>
+        <small>control</small>
+      </div>
+    </div>
+    <div class="hd__right">
+      <div class="conn" id="conn"><i></i><span>conectado</span></div>
+      <button class="iconbtn" id="themeBtn" type="button" title="Modo dia / oscuro" aria-label="Cambiar a modo dia" aria-pressed="false">
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      </button>
+      <button class="iconbtn" id="fsBtn" type="button" title="Pantalla completa" aria-label="Pantalla completa" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+      </button>
+      <a class="iconbtn" href="/" target="_blank" title="Ver el marcador" aria-label="Ver el marcador">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+      </a>
+    </div>
+  </header>
+
+  <!-- Estado en vivo -->
+  <section class="live" id="live">
+    <div class="live__row">
+      <div class="live__clock" id="liveClock">15:00</div>
+      <div class="live__meta">
+        <span class="live__phase" id="livePhase">EN ESPERA</span>
+        <span class="live__period" id="livePeriod">TIEMPO 1 / 4</span>
+      </div>
+    </div>
+    <div class="live__score">
+      <span class="live__team live__team--home" id="liveHomeName">LOCAL</span>
+      <span class="live__nums"><b id="liveHomeScore">0</b><i>-</i><b id="liveAwayScore">0</b></span>
+      <span class="live__team live__team--away" id="liveAwayName">VISITANTE</span>
+    </div>
+  </section>
+
+  <!-- Equipos -->
+  <section class="teams">
+
+    <article class="tcard tcard--home" id="cardHome">
+      <header class="tcard__head">
+        <div class="tcard__avatar" id="avatarHome">
+          <span class="tcard__initials" id="initialsHome">L</span>
+          <img id="imgHome" alt="" hidden>
+        </div>
+        <button class="tcard__name" id="nameHomeBtn" type="button">LOCAL</button>
+        <input class="tcard__input" id="nameHomeInput" maxlength="28" hidden>
+        <div class="tcard__swatches" id="swatchesHome"></div>
+      </header>
+
+      <div class="tcard__score" id="scoreHome">0</div>
+
+      <div class="tcard__btns">
+        <button class="btn btn--minus" data-kind="goal" data-team="home" data-delta="-1" aria-label="Quitar gol local">−</button>
+        <button class="btn btn--plus" data-kind="goal" data-team="home" data-delta="1" aria-label="Gol local">
+          <span>GOL</span>
+          <small>+1</small>
+        </button>
+      </div>
+    </article>
+
+    <article class="tcard tcard--away" id="cardAway">
+      <header class="tcard__head">
+        <div class="tcard__avatar" id="avatarAway">
+          <span class="tcard__initials" id="initialsAway">V</span>
+          <img id="imgAway" alt="" hidden>
+        </div>
+        <button class="tcard__name" id="nameAwayBtn" type="button">VISITANTE</button>
+        <input class="tcard__input" id="nameAwayInput" maxlength="28" hidden>
+        <div class="tcard__swatches" id="swatchesAway"></div>
+      </header>
+
+      <div class="tcard__score" id="scoreAway">0</div>
+
+      <div class="tcard__btns">
+        <button class="btn btn--minus" data-kind="goal" data-team="away" data-delta="-1" aria-label="Quitar gol visitante">−</button>
+        <button class="btn btn--plus" data-kind="goal" data-team="away" data-delta="1" aria-label="Gol visitante">
+          <span>GOL</span>
+          <small>+1</small>
+        </button>
+      </div>
+    </article>
+
+  </section>
+
+  <!-- Reloj -->
+  <section class="panel">
+    <h2 class="panel__title">Reloj</h2>
+
+    <button class="bigbtn bigbtn--go" id="toggleClock">
+      <span id="toggleClockLabel">Arrancar</span>
+    </button>
+
+    <div class="grid">
+      <button class="mini" data-clock="reset">Reiniciar reloj</button>
+      <button class="mini" data-clock="minus60">− 1 min</button>
+      <button class="mini" data-clock="plus60">+ 1 min</button>
+      <button class="mini" data-phase="break">Descanso</button>
+    </div>
+  </section>
+
+  <!-- Penalti -->
+  <section class="panel">
+    <h2 class="panel__title">Penalti</h2>
+    <div class="grid grid--2">
+      <button class="mini mini--penalty" data-penalty="home">
+        <span>¡PENALTI!</span><small id="penHomeLabel">a favor de LOCAL</small>
+      </button>
+      <button class="mini mini--penalty" data-penalty="away">
+        <span>¡PENALTI!</span><small id="penAwayLabel">a favor de VISITANTE</small>
+      </button>
+    </div>
+  </section>
+
+  <!-- Tiempos -->
+  <section class="panel">
+    <h2 class="panel__title">Tiempos</h2>
+    <div class="grid grid--3">
+      <button class="mini" data-period="prev">◀ Anterior</button>
+      <button class="mini mini--strong" data-period="set" id="periodJump">Tiempo 1</button>
+      <button class="mini" data-period="next">Siguiente ▶</button>
+    </div>
+    <div class="grid">
+      <button class="mini" data-phase="live">Jugar</button>
+      <button class="mini" data-phase="finish">Finalizar</button>
+      <button class="mini mini--danger" data-action="reset">Reiniciar partido</button>
+    </div>
+  </section>
+
+  <!-- Ajustes -->
+  <details class="panel panel--fold">
+    <summary class="panel__title">Ajustes</summary>
+
+    <label class="field">
+      <span>Nombre del evento</span>
+      <input type="text" id="fTitle" maxlength="28" placeholder="ARTZIKIGOL">
+    </label>
+
+    <label class="field">
+      <span>Subtitulo</span>
+      <input type="text" id="fSubtitle" maxlength="60" placeholder="Final · Pista central">
+    </label>
+
+    <div class="grid grid--2">
+      <label class="field">
+        <span>Equipo local</span>
+        <input type="text" id="fHomeName" maxlength="28" placeholder="LOCAL" autocomplete="off">
+      </label>
+      <label class="field">
+        <span>Equipo visitante</span>
+        <input type="text" id="fAwayName" maxlength="28" placeholder="VISITANTE" autocomplete="off">
+      </label>
+    </div>
+
+    <div class="grid grid--2">
+      <label class="field">
+        <span>Tiempos</span>
+        <input type="number" id="fPeriods" min="1" max="9" step="1">
+      </label>
+      <label class="field">
+        <span>Minutos por tiempo</span>
+        <input type="number" id="fPeriodLength" min="1" max="60" step="1">
+      </label>
+    </div>
+
+    <div class="grid grid--2">
+      <label class="field">
+        <span>Descanso entre tiempos</span>
+        <input type="number" id="fBreakLength" min="0" max="30" step="1">
+      </label>
+      <label class="field">
+        <span>Descanso largo (2º -&gt; 3º)</span>
+        <input type="number" id="fHalftimeLength" min="0" max="30" step="1">
+      </label>
+    </div>
+
+    <button class="mini mini--full" data-action="swap">Cambiar lados</button>
+    <button class="mini mini--danger mini--full" data-action="resetAll">Restablecer todo</button>
+  </details>
+
+  <p class="foot">Pulsa <b>GOL</b> para sumar · el marcador se actualiza al instante</p>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="/assets/js/control.js"></script>
+</body>
+</html>

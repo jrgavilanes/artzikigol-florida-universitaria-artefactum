@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ARTZIKIGOL · Marcador</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚽</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/scoreboard.css">
+</head>
+<body>
+
+<div class="bg" aria-hidden="true">
+  <div class="bg__glow bg__glow--home"></div>
+  <div class="bg__glow bg__glow--away"></div>
+  <div class="bg__grid"></div>
+</div>
+
+<main class="board" id="board">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand__ball" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="14" stroke="currentColor" stroke-width="2"/><path d="M16 8l5.5 4-2.1 6.5h-6.8L10.5 12 16 8z" fill="currentColor"/><path d="M16 2v6M4.2 20.5l6-2.5M27.8 20.5l-6-2.5M8.5 6.5l2.5 4M23.5 6.5L21 10.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </span>
+      <div class="brand__text">
+        <h1 class="brand__title" id="title">ARTZIKIGOL</h1>
+        <p class="brand__sub" id="subtitle"></p>
+      </div>
+    </div>
+
+    <div class="topbar__right">
+      <div class="conn" id="conn" title="Conexion con el control"><i></i><span>conectado</span></div>
+      <div class="status" id="status"><span class="status__dot"></span><span class="status__text">SIN INICIAR</span></div>
+      <button class="iconbtn" id="fullscreen" title="Pantalla completa" aria-label="Pantalla completa">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <section class="stage">
+
+    <!-- LOCAL -->
+    <article class="team team--home" id="teamHome">
+      <div class="team__accent"></div>
+      <div class="team__fx" id="fxHome" aria-hidden="true"></div>
+      <div class="team__body">
+        <div class="team__head">
+          <span class="team__badge">LOCAL</span>
+          <span class="team__pen" id="penHome" hidden>¡PENALTI!</span>
+        </div>
+
+        <div class="team__avatar" id="avatarHome">
+          <span class="team__initials" id="initialsHome">L</span>
+          <img id="imgHome" alt="" hidden>
+        </div>
+
+        <h2 class="team__name" id="nameHome">LOCAL</h2>
+        <div class="score" id="scoreHome">0</div>
+      </div>
+    </article>
+
+    <!-- CENTRO -->
+    <div class="center">
+      <div class="center__period">
+        <span class="center__period-label" id="periodLabel">TIEMPO 1</span>
+        <span class="center__period-total" id="periodTotal">/ 4</span>
+      </div>
+
+      <div class="clock" id="clock">
+        <span class="clock__digits" id="clockDigits">15:00</span>
+        <span class="clock__unit">MIN</span>
+      </div>
+
+      <div class="center__phase" id="phase">EN ESPERA</div>
+
+      <div class="dots" id="dots" aria-label="Tiempos"></div>
+
+      <div class="center__versus">VS</div>
+    </div>
+
+    <!-- VISITANTE -->
+    <article class="team team--away" id="teamAway">
+      <div class="team__accent"></div>
+      <div class="team__fx" id="fxAway" aria-hidden="true"></div>
+      <div class="team__body">
+        <div class="team__head">
+          <span class="team__badge">VISITANTE</span>
+          <span class="team__pen" id="penAway" hidden>¡PENALTI!</span>
+        </div>
+
+        <div class="team__avatar" id="avatarAway">
+          <span class="team__initials" id="initialsAway">V</span>
+          <img id="imgAway" alt="" hidden>
+        </div>
+
+        <h2 class="team__name" id="nameAway">VISITANTE</h2>
+        <div class="score" id="scoreAway">0</div>
+      </div>
+    </article>
+
+  </section>
+
+  <footer class="footer">
+    <div class="footer__left">
+      <span class="footer__key">CONTROL</span>
+      <span class="footer__url" id="controlUrl">http://localhost:3000/control</span>
+    </div>
+    <div class="footer__right">
+      <span class="footer__key">ÚLTIMA JUGADA</span>
+      <span class="footer__last" id="lastPlay">—</span>
+    </div>
+  </footer>
+
+</main>
+
+<!-- Aviso de gol -->
+<div class="gol" id="gol" aria-hidden="true">
+  <div class="gol__rings"></div>
+  <div class="gol__avatar" id="golAvatar"><span class="gol__initials" id="golInitials">•</span><img id="golImg" alt="" hidden></div>
+  <div class="gol__text" id="golText">¡GOL!</div>
+  <div class="gol__team" id="golTeam"></div>
+</div>
+
+<!-- Aviso de fin de partido -->
+<div class="final" id="final" aria-hidden="true">
+  <div class="final__inner">
+    <div class="final__label">FIN DEL PARTIDO</div>
+    <div class="final__score"><span id="finalHome">0</span><i>-</i><span id="finalAway">0</span></div>
+  </div>
+</div>
+
+<script src="/assets/js/scoreboard.js"></script>
+</body>
+</html>
