@@ -128,6 +128,56 @@ silbato y aparece un aviso en pantalla diciendo qué archivo falta.
 
 ---
 
+## Tira de LED (Raspberry Pi 5)
+
+Al marcar un gol, el servidor lanza `python_led/gol_marcador.py` con el número
+de equipo: **1** para el local y **2** para el visitante. La tira se enciende
+con el color del script (rojo / azul) y su mitad correspondiente.
+
+La tira es de 23 WS2812B sobre **SPI**: los LED 0-10 son el equipo 1, el 11 es
+el separador central y los 12-22 son el equipo 2.
+
+### Montar en la Raspberry Pi
+
+```bash
+# 1. activar SPI (Raspberry Pi OS Bookworm)
+sudo raspi-config            # Interface Options -> SPI -> Yes -> reboot
+
+# 2. permisos sobre /dev/spidev0.0
+sudo usermod -aG spi $USER   # cerrar la sesion y volver a entrar
+
+# 3. el modulo de python
+pip install spidev
+
+# 4. arrancar el marcador
+node server.js
+```
+
+> En la Pi hace falta el grupo `spi` (paso 2). Si el script se queja de
+> `Permission denied` al abrir `/dev/spidev0.0`, es eso.
+
+### Configuración
+
+| Variable | Por defecto | Para qué |
+|---|---|---|
+| `ARTZIKIGOL_LED` | `1` | `0` apaga la tira (útil en un portátil) |
+| `ARTZIKIGOL_LED_PYTHON` | `python3` | intérprete (p.ej. `/usr/bin/python3`) |
+| `ARTZIKIGOL_LED_SCRIPT` | `python_led/gol_marcador.py` | ruta del script |
+
+### Si la tira no está
+
+No pasa nada: si falta `python3`, falta `spidev` o el script falla, el marcador
+**sigue funcionando igual** y el error se avisa **una sola vez** por consola:
+
+```
+[artzikigol] no se pudo lanzar la tira LED: spawn python3 ENOENT
+```
+
+Dos goles seguidos no se pisan: el efecto en marcha se para y arranca el
+nuevo, porque dos scripts a la vez pelearían por `/dev/spidev0.0`.
+
+---
+
 ## Estados especiales
 
 El panel de control ofrece **únicamente las acciones válidas** en cada
@@ -253,10 +303,13 @@ Las acciones que no aplican al estado actual se **rechazan** con
 
 ```
 server.js          servidor HTTP + SSE + reloj (Node puro)
+lib/match.js       la lógica del partido (sin I/O: se puede probar en caliente)
+lib/led.js         la tira de LED (lanza el script de python)
 public/index.html  pantalla de marcador
 public/control.html panel de control
 public/css/        estilos
 public/js/         lógica de cada pantalla
+python_led/        script de python para la tira WS2812B por SPI
 data/state.json    estado persistente (se autogenera)
 ```
 

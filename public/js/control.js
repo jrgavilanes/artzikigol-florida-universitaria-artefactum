@@ -167,8 +167,10 @@
 
   function isAllowed(d, m) {
     const mode = modeOf(m);
+    // «Iniciar partido» solo tiene sentido con el partido terminado
+    if (d.action === 'start') return m.phase === 'finished';
     if (mode === 'open') return true;
-    if (mode === 'finished') return d.action === 'start';
+    if (mode === 'finished') return false;
     if (EDITABLE.indexOf(d.action) !== -1) return true;
     if (mode === 'stopped') {
       return d.action === 'clock' && (d.op === 'start' || d.op === 'toggle');
