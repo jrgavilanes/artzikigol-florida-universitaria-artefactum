@@ -1,0 +1,23 @@
+Tira de LED WS2812B por SPI para la Raspberry Pi 5.
+
+Instalar el modulo de python (SPI):
+    pip install spidev
+
+Si el sistema bloquea la instalacion (Bookworm con PEP 668):
+    pip install --break-system-packages spidev
+
+Permisos sobre /dev/spidev0.0 (una sola vez):
+    sudo usermod -aG spi $USER
+    # cerrar la sesion y volver a entrar
+
+Activar SPI (Raspberry Pi OS):
+    sudo raspi-config     # Interface Options -> SPI -> Yes -> reboot
+
+El servidor llama a este script solo al marcar un gol:
+    python3 gol_marcador.py 1    # equipo local  (LED 0-10,  rojo)
+    python3 gol_marcador.py 2    # equipo visitante (LED 12-22, azul)
+
+El LED 11 es el separador central: no se enciende nunca.
+
+Se puede probar a mano (no hace falta que este el marcador en marcha):
+    python3 gol_marcador.py 1
