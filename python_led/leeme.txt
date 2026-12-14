@@ -19,5 +19,10 @@ El servidor llama a este script solo al marcar un gol:
 
 El LED 11 es el separador central: no se enciende nunca.
 
+Mientras suena la musica (el reloj parado) el servidor llama a la fiesta,
+que enciende toda la tira con un arcoiris animado:
+    python3 fiesta.py
+
 Se puede probar a mano (no hace falta que este el marcador en marcha):
     python3 gol_marcador.py 1
+    python3 fiesta.py

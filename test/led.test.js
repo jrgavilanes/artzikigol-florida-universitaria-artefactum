@@ -53,6 +53,7 @@ function tira(opciones = {}) {
     enabled: true,
     python: 'python3',
     script: '/opt/artzikigol/python_led/gol_marcador.py',
+    fiestaScript: '/opt/artzikigol/python_led/fiesta.py',
     spawn: falso.spawnFn,
     log: (msg) => logs.push(msg),
     ...opciones
@@ -200,4 +201,110 @@ test('stop() mata el efecto que este corriendo', () => {
   t.led.stop();
 
   assert.deepEqual(t.calls[0].señales, ['SIGINT']);
+});
+
+/* ------------------------------------------------------------------ *
+ * La fiesta: el ambiente mientras suena la musica
+ * ------------------------------------------------------------------ */
+
+test('la fiesta lanza su propio script', () => {
+  const t = tira();
+  t.led.festa(true);
+
+  assert.equal(t.calls.length, 1, 'se lanza un proceso');
+  assert.equal(t.calls[0].cmd, 'python3');
+  assert.equal(t.calls[0].args[0], '/opt/artzikigol/python_led/fiesta.py');
+  assert.equal(t.calls[0].args.length, 1, 'el script de fiesta no lleva equipo');
+});
+
+test('cortar la musica apaga la fiesta', () => {
+  const t = tira();
+  t.led.festa(true);
+  t.led.festa(false);
+
+  assert.deepEqual(t.calls[0].señales, ['SIGINT']);
+});
+
+test('un gol mata la fiesta y arranca el efecto de gol', () => {
+  const t = tira();
+  t.led.festa(true);
+  t.led.goal('home');
+
+  assert.deepEqual(t.calls[0].señales, ['SIGINT'], 'la fiesta se apaga');
+  assert.equal(t.calls.length, 1, 'el gol espera a que la fiesta suelte el SPI');
+
+  t.calls[0].emit('exit', 0);
+  assert.equal(t.calls.length, 2);
+  assert.equal(t.calls[1].args[1], '1', 'arranca el efecto de gol');
+});
+
+test('la fiesta vuelve cuando termina el efecto de gol', () => {
+  const t = tira();
+  t.led.festa(true);
+  t.led.goal('home');
+
+  t.calls[0].emit('exit', 0);   // muere la fiesta
+  assert.equal(t.calls.length, 2, 'arranca el gol');
+
+  t.calls[1].emit('exit', 0);   // muere el gol
+  assert.equal(t.calls.length, 3, 'vuelve la fiesta');
+  assert.equal(t.calls[2].args[0], '/opt/artzikigol/python_led/fiesta.py');
+});
+
+test('el efecto de gol no se corta cuando la musica se corta', () => {
+  const t = tira();
+  t.led.goal('home');
+  t.led.festa(true);
+  t.led.festa(false);
+
+  assert.deepEqual(t.calls[0].señales, [], 'la celebracion del gol sigue su curso');
+});
+
+test('la fiesta espera a que termine el efecto de gol', () => {
+  const t = tira();
+  t.led.goal('home');
+  t.led.festa(true);
+
+  assert.equal(t.calls.length, 1, 'nunca hay dos procesos a la vez');
+  t.calls[0].emit('exit', 0);
+  assert.equal(t.calls.length, 2);
+  assert.equal(t.calls[1].args[0], '/opt/artzikigol/python_led/fiesta.py');
+});
+
+test('si el script de la fiesta falla no se relanza en bucle', () => {
+  const t = tira();
+  t.led.festa(true);
+  t.calls[0].emit('exit', 1);
+
+  assert.equal(t.calls.length, 1, 'no se reintenta solo');
+  assert.equal(t.logs.length, 1, 'el fallo se avisa una sola vez');
+});
+
+test('si el script de la fiesta se acaba solo no se relanza en bucle', () => {
+  const t = tira();
+  t.led.festa(true);
+  t.calls[0].emit('exit', 0);
+
+  assert.equal(t.calls.length, 1, 'la fiesta no se ha pedido de nuevo: no se relanza');
+});
+
+test('un proceso viejo que muere tarde no relanza nada', () => {
+  const t = tira();
+  t.led.goal('home');        // A
+  t.led.stop();               // el servidor para: A sigue vivo pero ya no manda
+  t.led.festa(true);          // B (la fiesta)
+
+  assert.equal(t.calls.length, 2);
+
+  t.calls[0].emit('exit', 0);  // A se acaba tarde
+
+  assert.equal(t.calls.length, 2, 'no se relanza nada');
+});
+
+test('con la tira desactivada no se lanza la fiesta', () => {
+  const t = tira({ enabled: false });
+  t.led.festa(true);
+  t.led.festa(false);
+
+  assert.equal(t.calls.length, 0);
 });

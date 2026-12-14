@@ -134,6 +134,10 @@ Al marcar un gol, el servidor lanza `python_led/gol_marcador.py` con el número
 de equipo: **1** para el local y **2** para el visitante. La tira se enciende
 con el color del script (rojo / azul) y su mitad correspondiente.
 
+Cuando el reloj se para (fin de tiempo, descanso, pausa del árbitro o final del
+partido) la música arranca y la tira se enciende con un **arcoíris animado**.
+En cuanto arranca el tiempo, la música se corta y la tira se apaga.
+
 La tira es de 23 WS2812B sobre **SPI**: los LED 0-10 son el equipo 1, el 11 es
 el separador central y los 12-22 son el equipo 2.
 
@@ -162,7 +166,8 @@ node server.js
 |---|---|---|
 | `ARTZIKIGOL_LED` | `1` | `0` apaga la tira (útil en un portátil) |
 | `ARTZIKIGOL_LED_PYTHON` | `python3` | intérprete (p.ej. `/usr/bin/python3`) |
-| `ARTZIKIGOL_LED_SCRIPT` | `python_led/gol_marcador.py` | ruta del script |
+| `ARTZIKIGOL_LED_SCRIPT` | `python_led/gol_marcador.py` | ruta del script del gol |
+| `ARTZIKIGOL_LED_FIESTA_SCRIPT` | `python_led/fiesta.py` | ruta del script de la fiesta |
 
 ### Si la tira no está
 

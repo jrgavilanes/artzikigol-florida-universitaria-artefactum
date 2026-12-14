@@ -29,12 +29,13 @@ function reloj(t0 = 1700000000000) {
 /** Partido de prueba con reloj inyectado. */
 function partido(opts = {}) {
   const r = reloj();
-  const avisos = { saved: 0, sent: 0, goles: [] };
+  const avisos = { saved: 0, sent: 0, goles: [], musica: [] };
   const m = createMatch({
     now: r.now,
     onSave: () => { avisos.saved += 1; },
     onBroadcast: () => { avisos.sent += 1; },
-    onGoal: (team) => { avisos.goles.push(team); }
+    onGoal: (team) => { avisos.goles.push(team); },
+    onMusic: (playing) => { avisos.musica.push(playing); }
   });
   return { m, r, avisos };
 }
@@ -540,4 +541,73 @@ test('el gol que resuelve un penalti tambien enciende la tira', () => {
   act(p.m, { action: 'goal', team: 'away' });
 
   assert.deepEqual(p.avisos.goles, ['away']);
+});
+
+/* ------------------------------------------------------------------ *
+ * Musica: el aviso que enciende la tira cuando el reloj se para
+ * ------------------------------------------------------------------ */
+
+test('al parar el reloj se avisa de que empieza la musica', () => {
+  const p = partido();
+  enMarcha(p);
+  act(p.m, { action: 'clock', op: 'pause' });
+  assert.deepEqual(p.avisos.musica, [true]);
+});
+
+test('al arrancar el reloj se avisa de que se corta la musica', () => {
+  const p = partido();
+  enMarcha(p);
+  act(p.m, { action: 'clock', op: 'pause' });
+  act(p.m, { action: 'clock', op: 'start' });
+  assert.deepEqual(p.avisos.musica, [true, false]);
+});
+
+test('mientras el reloj corre no hay musica', () => {
+  const p = partido();
+  act(p.m, { action: 'teams', homeName: 'A' });   // en espera (fase pre)
+  assert.deepEqual(p.avisos.musica, [], 'en espera no hay musica');
+
+  enMarcha(p);
+  act(p.m, { action: 'teams', homeName: 'B' });
+  assert.deepEqual(p.avisos.musica, [], 'el aviso solo sale al cambiar');
+});
+
+test('en el descanso y al final del partido hay musica', () => {
+  const p = partido();
+  act(p.m, { action: 'phase', op: 'break' });
+  act(p.m, { action: 'phase', op: 'live' });
+  act(p.m, { action: 'phase', op: 'finish' });
+  assert.deepEqual(p.avisos.musica, [true, false, true]);
+});
+
+test('el fin de un tiempo avisa de que empieza la musica', () => {
+  const p = partido();
+  enMarcha(p);
+  p.r.pasar(16 * 60 * 1000);   // el reloj se agota
+  p.m.tick();
+  assert.deepEqual(p.avisos.musica, [true]);
+});
+
+test('al terminar el descanso se avisa de que se corta la musica', () => {
+  const p = partido();
+  act(p.m, { action: 'phase', op: 'break' });
+  p.r.pasar(4 * 60 * 1000);
+  p.m.tick();
+  assert.deepEqual(p.avisos.musica, [true, false]);
+});
+
+test('con un penalti (reloj parado) tambien hay musica', () => {
+  const p = partido();
+  enMarcha(p);
+  act(p.m, { action: 'penalty', team: 'home' });
+  assert.deepEqual(p.avisos.musica, [true]);
+});
+
+test('al cargar un partido ya parado se avisa de la musica', () => {
+  const p = partido();
+  act(p.m, { action: 'phase', op: 'break' });
+  const guardado = JSON.parse(JSON.stringify(p.m.state));
+  const p2 = partido();
+  p2.m.load(guardado);
+  assert.deepEqual(p2.avisos.musica, [true]);
 });

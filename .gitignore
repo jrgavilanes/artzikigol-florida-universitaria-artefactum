@@ -16,6 +16,10 @@ public/audio/*.flac
 npm-debug.log*
 logs/
 
+# python
+__pycache__/
+*.pyc
+
 # entorno
 .env
 .env.local

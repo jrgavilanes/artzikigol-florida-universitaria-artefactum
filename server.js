@@ -38,11 +38,14 @@ const STATE_FILE = process.env.ARTZIKIGOL_STATE || path.join(DATA_DIR, 'state.js
 const LED_ENABLED = process.env.ARTZIKIGOL_LED !== '0';
 const LED_PYTHON = process.env.ARTZIKIGOL_LED_PYTHON || 'python3';
 const LED_SCRIPT = process.env.ARTZIKIGOL_LED_SCRIPT || path.join(ROOT, 'python_led', 'gol_marcador.py');
+// la fiesta es el ambiente mientras suena la musica (el reloj parado)
+const LED_FIESTA_SCRIPT = process.env.ARTZIKIGOL_LED_FIESTA_SCRIPT || path.join(ROOT, 'python_led', 'fiesta.py');
 
 const led = createLed({
   enabled: LED_ENABLED,
   python: LED_PYTHON,
-  script: LED_SCRIPT
+  script: LED_SCRIPT,
+  fiestaScript: LED_FIESTA_SCRIPT
 });
 
 /* ------------------------------------------------------------------ *
@@ -52,7 +55,9 @@ const led = createLed({
 const match = createMatch({
   onSave: () => saveState(),
   onBroadcast: () => broadcast(),
-  onGoal: (team) => led.goal(team)
+  onGoal: (team) => led.goal(team),
+  // el reloj parado es la musica: la tira se enciende con ella
+  onMusic: (playing) => led.festa(playing)
 });
 
 let saveTimer = null;
